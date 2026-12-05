@@ -13,7 +13,8 @@ import { TabsModule } from 'primeng/tabs';
 import { TagModule } from 'primeng/tag';
 import { ReferentielService } from './referentiel.service';
 import {
-  Allocation, Budget, CentreDeCout, QuotePart, RegleRefacturation, totalQuotesParts, versArbre,
+  Allocation, Budget, CentreDeCout, EtatBudget, NiveauAlerte, QuotePart, RegleRefacturation, severiteNiveau,
+  totalQuotesParts, versArbre,
 } from './referentiel.model';
 
 @Component({
@@ -31,6 +32,9 @@ export class ReferentielPageComponent implements OnInit {
   readonly budgets = signal<Budget[]>([]);
   readonly regles = signal<RegleRefacturation[]>([]);
   readonly allocations = signal<Allocation[]>([]);
+  readonly etats = signal<EtatBudget[]>([]);
+  fournisseur: 'aws' | 'azure' | 'gcp' = 'aws';
+  readonly fournisseurs = [{ label: 'AWS (CUR)', value: 'aws' }, { label: 'Azure', value: 'azure' }, { label: 'GCP (BigQuery)', value: 'gcp' }];
 
   nouveauCentre: CentreDeCout = { code: '', libelle: '', metier: '', codeParent: null };
   mois = new Date().toISOString().slice(0, 7);
@@ -57,6 +61,24 @@ export class ReferentielPageComponent implements OnInit {
 
   chargerBudgets(): void {
     this.service.budgets(this.mois).subscribe({ next: b => this.budgets.set(b), error: e => this.erreur(e) });
+    this.service.etats(this.mois).subscribe({ next: e => this.etats.set(e), error: e => this.erreur(e) });
+  }
+
+  importer(evt: Event): void {
+    const fichier = (evt.target as HTMLInputElement).files?.[0];
+    if (!fichier) return;
+    this.service.importerFacture(this.fournisseur, fichier).subscribe({
+      next: r => {
+        this.messages.add({ severity: 'success', summary: 'Facture importée',
+          detail: `${r.lignes_nouvelles} nouvelle(s) ligne(s) sur ${r.lignes_lues}, ${r.total_eur} € dont ${r.non_attribue_eur} € non attribués` });
+        this.chargerBudgets();
+      },
+      error: e => this.erreur(e),
+    });
+  }
+
+  severiteNiveau(n: NiveauAlerte) {
+    return severiteNiveau(n);
   }
 
   chargerRegles(): void {

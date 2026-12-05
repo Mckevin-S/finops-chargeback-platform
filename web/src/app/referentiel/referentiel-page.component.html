@@ -47,12 +47,18 @@
         </span>
         <p-button label="Enregistrer" icon="pi pi-save" (onClick)="definirBudget()" />
       </div>
-      <p-table [value]="budgets()">
-        <ng-template #header><tr><th>Centre</th><th>Mois</th><th>Budget</th><th>Seuil d'alerte</th></tr></ng-template>
-        <ng-template #body let-b>
-          <tr><td>{{ b.codeCentre }}</td><td>{{ b.mois }}</td><td>{{ b.montant | currency: 'EUR' }}</td><td>{{ b.seuilAlertePourcent }} %</td></tr>
+      <div class="flex gap-2 align-items-center mb-3">
+        <p-select [options]="fournisseurs" [(ngModel)]="fournisseur" ariaLabel="Fournisseur" />
+        <label for="facture" class="p-button p-button-outlined p-button-sm"><i class="pi pi-upload mr-2"></i>Importer une facture</label>
+        <input id="facture" type="file" class="hidden" (change)="importer($event)" accept=".csv,.jsonl,.json" />
+      </div>
+      <p-table [value]="etats()">
+        <ng-template #header><tr><th>Centre</th><th>Budget</th><th>Consommé</th><th>Taux</th><th>Niveau</th></tr></ng-template>
+        <ng-template #body let-e>
+          <tr><td>{{ e.budget.codeCentre }}</td><td>{{ e.budget.montant | currency: 'EUR' }}</td><td>{{ e.consomme | currency: 'EUR' }}</td>
+            <td>{{ e.tauxConsommation }} %</td><td><p-tag [value]="e.niveau" [severity]="severiteNiveau(e.niveau)" /></td></tr>
         </ng-template>
-        <ng-template #emptymessage><tr><td colspan="4">Aucun budget pour ce mois.</td></tr></ng-template>
+        <ng-template #emptymessage><tr><td colspan="5">Aucun budget pour ce mois.</td></tr></ng-template>
       </p-table>
     </p-tabpanel>
 
