@@ -39,7 +39,20 @@ jobs:
       - name: KICS (Checkmarx)
         run: |
           docker run --rm -v "$PWD:/path" checkmarx/kics:latest scan -p /path/infra,/path/docker-compose.yml \
-            --fail-on high --report-formats sarif -o /path/kics --no-progress --ci
+            --fail-on high --report-formats sarif,json -o /path/kics --no-progress --ci
+      - name: Signaler les constats KICS
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, pathlib
+          f = pathlib.Path("kics/results.json")
+          if f.exists():
+              for q in json.loads(f.read_text()).get("queries", []):
+                  if q.get("severity") in ("HIGH", "CRITICAL", "MEDIUM"):
+                      for x in q.get("files", [])[:5]:
+                          niveau = "error" if q["severity"] in ("HIGH", "CRITICAL") else "warning"
+                          print(f"::{niveau}::KICS {q['severity']} {q['query_name']} – {x.get('file_name')}:{x.get('line')} {x.get('search_key', '')[:120]}")
+          PY
       - uses: github/codeql-action/upload-sarif@v3
         if: always()
         with:
@@ -169,12 +182,27 @@ jobs:
           sbt -batch test 2>&1 | tee sbt.log
       - name: Signaler les erreurs sbt
         if: failure()
-        run: grep -E "\[error\]|\*\*\* FAILED|Exception" sbt.log | head -30 | sed 's/^/::error::/' || true
+        run: sed 's/\x1b\[[0-9;]*m//g' sbt.log | grep -E "FAILED|ABORTED|Exception|Error|did not|was not|\[error\]" | head -40 | sed 's/^/::error::/' || true
 
   dbt:
-    name: dbt + Elementary sur DuckDB
+    name: dbt + Elementary sur PostgreSQL
     runs-on: ubuntu-latest
     needs: pipelines
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: ci-seulement
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: ci-seulement
+      PGDATABASE: postgres
+      DBT_PROFILES_DIR: .
+      LAKE_ROOT: ${{ github.workspace }}/lake
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -185,21 +213,20 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r pipelines/requirements.txt -r dbt/requirements.txt
-      - name: Produire les marts
+      - name: Produire les marts (PySpark)
         working-directory: pipelines
-        run: PYTHONPATH=src LAKE_ROOT=$GITHUB_WORKSPACE/lake python -m finops.pipeline
-      - name: dbt build et tests de qualité
+        run: PYTHONPATH=src python -m finops.pipeline
+      - name: Charger les marts dans PostgreSQL
         working-directory: dbt
-        env:
-          DBT_PROFILES_DIR: .
-          LAKE_ROOT: ${{ github.workspace }}/lake
+        run: python charger_postgres.py "$LAKE_ROOT" marts/cout_par_centre marts/couts_partages marts/cout_par_service
+      - name: dbt build, tests de qualité et Elementary
+        working-directory: dbt
         run: |
           set -o pipefail
-          { dbt deps && dbt run --select elementary && dbt build; } 2>&1 | tee ../dbt.log
+          { dbt deps && dbt run --select elementary --target postgres && dbt build --target postgres; } 2>&1 | tee ../dbt.log
       - name: Signaler les erreurs dbt
         if: failure()
         run: grep -iE "error|exception|failed" dbt.log | head -30 | sed 's/^/::error::/' || true
-
   orchestration:
     name: DAG Airflow et publication BigQuery
     runs-on: ubuntu-latest
@@ -271,13 +298,13 @@ jobs:
       - name: Démarrer l'application
         run: |
           cp .env.example .env
-          docker compose up -d --build
+          docker compose up -d --build || echo "::warning::docker compose up a signalé une erreur, vérification de l état"
           for i in $(seq 1 60); do
             curl -sf http://localhost:4200/api/centres > /dev/null && exit 0
             sleep 5
           done
           docker compose ps -a
-          docker compose logs --no-color --tail=200 | grep -E "ERROR|Exception|Caused by|APPLICATION FAILED" | head -25 | sed 's/^/::error::/'
+          docker compose logs --no-color --tail=200 | grep -E "ERROR|Error|Exception|Caused by|APPLICATION FAILED|Traceback" | head -40 | sed 's/^/::error::/'
           exit 1
       - uses: actions/setup-node@v5
         with:

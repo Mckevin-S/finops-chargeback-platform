@@ -14,12 +14,24 @@ services:
     volumes:
       - donnees:/var/lib/postgresql/data
 
+  # Base propre à billing-ingest (une base par service) : la base « finops » reste réservée aux migrations Flyway.
+  postgres-billing:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: billing
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d billing"]
+      interval: 5s
+      retries: 20
+
   billing-ingest:
     build: ./billing-ingest
     environment:
-      BILLING_DB_URL: postgresql+psycopg://${DB_USER}:${DB_PASSWORD}@postgres:5432/finops
+      BILLING_DB_URL: postgresql+psycopg://${DB_USER}:${DB_PASSWORD}@postgres-billing:5432/billing
     depends_on:
-      postgres:
+      postgres-billing:
         condition: service_healthy
 
   collecteurs:
