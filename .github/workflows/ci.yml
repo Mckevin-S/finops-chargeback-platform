@@ -152,6 +152,33 @@ jobs:
           pip install -r requirements.txt
       - run: AIRFLOW__CORE__LOAD_EXAMPLES=false airflow db migrate > /dev/null && pytest -q
 
+  services-python:
+    name: Collecteurs et agent (pytest, pgvector)
+    runs-on: ubuntu-latest
+    services:
+      pgvector:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: ci-seulement
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+    strategy:
+      matrix:
+        service: [collecteurs, agent]
+    defaults:
+      run:
+        working-directory: ${{ matrix.service }}
+    env:
+      ASSISTANT_DB_URL: postgresql://postgres:ci-seulement@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install pdm==2.22.3 && pdm install --dev
+      - run: pdm run ruff check src tests
+      - run: pdm run pytest -q
+
   frontend:
     name: Front-end (lint, tests unitaires, build)
     runs-on: ubuntu-latest

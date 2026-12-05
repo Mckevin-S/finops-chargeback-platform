@@ -1,0 +1,93 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Budgets AWS par centre de coût (filtre sur l'étiquette centre_cout), alertes à 80 % du réel et 100 % du prévisionnel,
+  notifiées sur un sujet SNS chiffré.
+
+Parameters:
+  CentreCout:
+    Type: String
+    AllowedPattern: "^[A-Z0-9]+(-[A-Z0-9]+)*$"
+    Description: Code du centre de coût (identique au référentiel chargeback-api)
+  MontantMensuel:
+    Type: Number
+    MinValue: 1
+    Description: Budget mensuel en USD
+  EmailAlerte:
+    Type: String
+    AllowedPattern: "^[^@\\s]+@[^@\\s]+$"
+
+Resources:
+  CleAlertes:
+    Type: AWS::KMS::Key
+    Properties:
+      Description: Chiffrement du sujet SNS des alertes budgétaires
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: Administration
+            Effect: Allow
+            Principal: { AWS: !Sub "arn:aws:iam::${AWS::AccountId}:root" }
+            Action: "kms:*"
+            Resource: "*"
+          - Sid: ServiceBudgets
+            Effect: Allow
+            Principal: { Service: budgets.amazonaws.com }
+            Action: ["kms:GenerateDataKey*", "kms:Decrypt"]
+            Resource: "*"
+
+  SujetAlertes:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub "alertes-budget-${CentreCout}"
+      KmsMasterKeyId: !Ref CleAlertes
+      Subscription:
+        - Protocol: email
+          Endpoint: !Ref EmailAlerte
+
+  PolitiqueSujet:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref SujetAlertes]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: budgets.amazonaws.com }
+            Action: sns:Publish
+            Resource: !Ref SujetAlertes
+
+  BudgetMensuel:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: !Sub "budget-${CentreCout}"
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit:
+          Amount: !Ref MontantMensuel
+          Unit: USD
+        CostFilters:
+          TagKeyValue:
+            - !Sub "user:centre_cout$${CentreCout}"
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 80
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: SNS
+              Address: !Ref SujetAlertes
+        - Notification:
+            NotificationType: FORECASTED
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: SNS
+              Address: !Ref SujetAlertes
+
+Outputs:
+  SujetAlertes:
+    Value: !Ref SujetAlertes

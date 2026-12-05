@@ -31,3 +31,11 @@ def test_erreurs():
         assert c.post("/imports/oracle", files={"fichier": ("x.csv", b"a")}).status_code == 422
         assert c.post("/imports/aws", files={"fichier": ("x.csv", b"a,b\n1,2\n")}).status_code == 422
         assert c.get("/consommations", params={"mois": "mars"}).status_code == 400
+
+
+def test_ecarts_mois_sur_mois():
+    with TestClient(app) as c:
+        _importer(c, "aws", "aws_cur.csv")
+        e = c.get("/ecarts/credit/2027-04").json()
+        assert e == [{"fournisseur": "AWS", "service": "Amazon Elastic Compute Cloud", "mois_precedent": "92.00",
+                      "mois_courant": "9.20", "ecart": "-82.80"}]
