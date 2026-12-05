@@ -1,0 +1,104 @@
+<p-tabs value="centres">
+  <p-tablist>
+    <p-tab value="centres"><i class="pi pi-sitemap mr-2"></i>Centres de coût</p-tab>
+    <p-tab value="budgets"><i class="pi pi-euro mr-2"></i>Budgets</p-tab>
+    <p-tab value="regles"><i class="pi pi-percentage mr-2"></i>Règles de refacturation</p-tab>
+  </p-tablist>
+  <p-tabpanels>
+    <p-tabpanel value="centres">
+      <div class="grid">
+        <div class="col-12 md:col-7">
+          <p-tree [value]="arbre()" styleClass="w-full" />
+        </div>
+        <form class="col-12 md:col-5 flex flex-column gap-2" (ngSubmit)="creerCentre()">
+          <h3 class="mt-0">Nouveau centre</h3>
+          <label for="code">Code (majuscules, ex. BDD-CREDIT)</label>
+          <input pInputText id="code" name="code" [(ngModel)]="nouveauCentre.code" required />
+          <label for="libelle">Libellé</label>
+          <input pInputText id="libelle" name="libelle" [(ngModel)]="nouveauCentre.libelle" required />
+          <label for="metier">Ligne métier</label>
+          <input pInputText id="metier" name="metier" [(ngModel)]="nouveauCentre.metier" required />
+          <label for="parent">Centre parent</label>
+          <p-select inputId="parent" name="parent" [options]="centres()" optionLabel="code" optionValue="code"
+                    [(ngModel)]="nouveauCentre.codeParent" [showClear]="true" placeholder="Aucun (racine)" />
+          <p-button type="submit" label="Créer" icon="pi pi-plus" />
+        </form>
+      </div>
+    </p-tabpanel>
+
+    <p-tabpanel value="budgets">
+      <div class="flex flex-wrap gap-2 align-items-end mb-3">
+        <span class="flex flex-column gap-1">
+          <label for="mois">Mois</label>
+          <input pInputText id="mois" type="month" [(ngModel)]="mois" (change)="chargerBudgets()" />
+        </span>
+        <span class="flex flex-column gap-1">
+          <label for="centre-budget">Centre</label>
+          <p-select inputId="centre-budget" [options]="centres()" optionLabel="code" optionValue="code"
+                    [(ngModel)]="nouveauBudget.codeCentre" placeholder="Centre" />
+        </span>
+        <span class="flex flex-column gap-1">
+          <label for="montant-budget">Budget mensuel</label>
+          <p-inputnumber inputId="montant-budget" [(ngModel)]="nouveauBudget.montant" mode="currency" currency="EUR" locale="fr-FR" />
+        </span>
+        <span class="flex flex-column gap-1">
+          <label for="seuil">Seuil d'alerte (%)</label>
+          <p-inputnumber inputId="seuil" [(ngModel)]="nouveauBudget.seuilAlertePourcent" [min]="50" [max]="100" />
+        </span>
+        <p-button label="Enregistrer" icon="pi pi-save" (onClick)="definirBudget()" />
+      </div>
+      <p-table [value]="budgets()">
+        <ng-template #header><tr><th>Centre</th><th>Mois</th><th>Budget</th><th>Seuil d'alerte</th></tr></ng-template>
+        <ng-template #body let-b>
+          <tr><td>{{ b.codeCentre }}</td><td>{{ b.mois }}</td><td>{{ b.montant | currency: 'EUR' }}</td><td>{{ b.seuilAlertePourcent }} %</td></tr>
+        </ng-template>
+        <ng-template #emptymessage><tr><td colspan="4">Aucun budget pour ce mois.</td></tr></ng-template>
+      </p-table>
+    </p-tabpanel>
+
+    <p-tabpanel value="regles">
+      <div class="grid">
+        <div class="col-12 md:col-6 flex flex-column gap-2">
+          <h3 class="mt-0">Clé de répartition</h3>
+          <label for="ressource">Ressource partagée (ex. cluster-k8s-prod)</label>
+          <input pInputText id="ressource" [(ngModel)]="nouvelleRegle.codeRessource" />
+          <label for="description">Description</label>
+          <input pInputText id="description" [(ngModel)]="nouvelleRegle.description" />
+          @for (p of nouvelleRegle.quotesParts; track $index; let i = $index) {
+            <div class="flex gap-2 align-items-center">
+              <p-select [options]="centres()" optionLabel="code" optionValue="code" [(ngModel)]="p.codeCentre"
+                        placeholder="Centre" [ariaLabel]="'Centre ' + (i + 1)" />
+              <p-inputnumber [(ngModel)]="p.pourcentage" [minFractionDigits]="0" [maxFractionDigits]="2" suffix=" %"
+                             [ariaLabel]="'Quote-part ' + (i + 1)" />
+              <p-button icon="pi pi-trash" severity="secondary" [text]="true" (onClick)="retirerPart(i)" ariaLabel="Retirer" />
+            </div>
+          }
+          <div class="flex justify-content-between align-items-center">
+            <p-button label="Ajouter un centre" icon="pi pi-plus" [text]="true" (onClick)="ajouterPart()" />
+            <p-tag [value]="'Total : ' + total + ' %'" [severity]="total === 100 ? 'success' : 'warn'" data-testid="total" />
+          </div>
+          <p-button label="Enregistrer la règle" icon="pi pi-save" (onClick)="enregistrerRegle()" />
+        </div>
+
+        <div class="col-12 md:col-6 flex flex-column gap-2">
+          <h3 class="mt-0">Simuler une facture</h3>
+          <p-select [options]="regles()" optionLabel="codeRessource" optionValue="codeRessource"
+                    [(ngModel)]="simulation.codeRessource" placeholder="Ressource" ariaLabel="Ressource à simuler" />
+          <p-inputnumber [(ngModel)]="simulation.cout" mode="currency" currency="EUR" locale="fr-FR" ariaLabel="Coût facturé" />
+          <p-button label="Répartir" icon="pi pi-calculator" (onClick)="simuler()" />
+          @if (allocations().length) {
+            <p-table [value]="allocations()">
+              <ng-template #header><tr><th>Centre</th><th>Quote-part</th><th>Montant refacturé</th></tr></ng-template>
+              <ng-template #body let-a>
+                <tr><td>{{ a.codeCentre }}</td><td>{{ a.pourcentage }} %</td><td>{{ a.montant | currency: 'EUR' }}</td></tr>
+              </ng-template>
+              <ng-template #footer>
+                <tr><td colspan="2">Total refacturé</td><td>{{ totalAlloue() | currency: 'EUR' }}</td></tr>
+              </ng-template>
+            </p-table>
+          }
+        </div>
+      </div>
+    </p-tabpanel>
+  </p-tabpanels>
+</p-tabs>
