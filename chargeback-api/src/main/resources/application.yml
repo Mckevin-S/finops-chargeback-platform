@@ -13,6 +13,8 @@ spring:
     enabled: true
 
 app:
+  billing:
+    url: ${BILLING_URL:}
   cors:
     origines: ${CORS_ORIGINES:http://localhost:4200}
 

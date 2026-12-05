@@ -22,8 +22,11 @@ public interface GererReferentielUseCase {
 
     List<Budget> listerBudgets(YearMonth mois);
 
-    /** Lot 1 : la consommation est fournie ; à partir du lot 2 elle viendra des factures importées. */
+    /** Consommation fournie, ou lue dans les factures importées quand {@code consomme} est null. */
     EtatBudget evaluerBudget(String codeCentre, YearMonth mois, BigDecimal consomme);
+
+    /** État de tous les budgets du mois, consommation lue dans les factures importées. */
+    List<EtatBudget> etatsDuMois(YearMonth mois);
 
     RegleRefacturation enregistrerRegle(RegleRefacturation regle);
 
