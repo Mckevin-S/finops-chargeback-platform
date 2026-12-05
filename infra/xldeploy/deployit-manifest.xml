@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Manifeste Digital.ai Deploy (ex-XL Deploy) de la plateforme FinOps. Produit par Jenkins sur une instance sous licence ;
+  non importé en CI (outil propriétaire), validité XML vérifiée par xmllint.
+-->
+<udm.DeploymentPackage version="1.0.0" application="finops-chargeback-platform">
+  <application/>
+  <orchestrator>
+    <value>sequential-by-dependency</value>
+  </orchestrator>
+  <deployables>
+    <docker.ContainerSpec name="billing-ingest">
+      <image>{{REGISTRE}}/finops-chargeback-platform/billing-ingest:1.0.0</image>
+      <environment><entry key="BILLING_DB_URL">{{BILLING_DB_URL}}</entry></environment>
+    </docker.ContainerSpec>
+    <docker.ContainerSpec name="chargeback-api">
+      <image>{{REGISTRE}}/finops-chargeback-platform/chargeback-api:1.0.0</image>
+      <ports><docker.PortSpec name="http"><hostPort>8080</hostPort><containerPort>8080</containerPort></docker.PortSpec></ports>
+      <environment>
+        <entry key="DB_URL">{{DB_URL}}</entry>
+        <entry key="DB_PASSWORD">{{DB_PASSWORD}}</entry>
+        <entry key="BILLING_URL">http://billing-ingest:8001</entry>
+      </environment>
+    </docker.ContainerSpec>
+    <docker.ContainerSpec name="collecteurs">
+      <image>{{REGISTRE}}/finops-chargeback-platform/collecteurs:1.0.0</image>
+      <environment><entry key="GITHUB_WEBHOOK_SECRET">{{GITHUB_WEBHOOK_SECRET}}</entry></environment>
+    </docker.ContainerSpec>
+    <docker.ContainerSpec name="agent">
+      <image>{{REGISTRE}}/finops-chargeback-platform/agent:1.0.0</image>
+    </docker.ContainerSpec>
+    <docker.ContainerSpec name="web">
+      <image>{{REGISTRE}}/finops-chargeback-platform/web:1.0.0</image>
+      <ports><docker.PortSpec name="web"><hostPort>80</hostPort><containerPort>80</containerPort></docker.PortSpec></ports>
+    </docker.ContainerSpec>
+  </deployables>
+</udm.DeploymentPackage>

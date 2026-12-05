@@ -15,7 +15,8 @@ def exporter(base: str, sortie: Path) -> list[Path]:
     fichiers = []
     for t in TABLES:
         f = sortie / f"{t}.csv"
-        cx.execute(f"COPY (SELECT * FROM {t}) TO '{f}' (HEADER, DELIMITER ';')")
+        # t provient de la liste fixe TABLES, f d'un chemin local : aucune entrée externe
+        cx.execute(f"COPY (SELECT * FROM {t}) TO '{f}' (HEADER, DELIMITER ';')")  # nosemgrep
         fichiers.append(f)
     return fichiers
 

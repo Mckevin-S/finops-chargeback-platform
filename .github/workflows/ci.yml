@@ -13,6 +13,7 @@ concurrency:
 
 permissions:
   contents: read
+  security-events: write
 
 jobs:
   secrets:
@@ -25,6 +26,65 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  sast:
+    name: SAST Semgrep et IaC KICS (Checkmarx)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Semgrep
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.99.0 \
+            semgrep scan --config p/default --severity ERROR --error --sarif -o semgrep.sarif --metrics off
+      - name: KICS
+        uses: checkmarx/kics-github-action@v2.1.3
+        with:
+          path: infra,docker-compose.yml
+          fail_on: high
+          output_path: kics
+          output_formats: sarif
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep
+
+  snyk:
+    name: Dépendances (Snyk, si jeton configuré)
+    runs-on: ubuntu-latest
+    env:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Snyk
+        if: env.SNYK_TOKEN != ''
+        run: npx --yes snyk@1.1294.3 test --all-projects --severity-threshold=high
+      - name: Jeton absent
+        if: env.SNYK_TOKEN == ''
+        run: echo "::notice::SNYK_TOKEN non configuré, analyse Snyk ignorée"
+
+  iac:
+    name: IaC (Terraform, Ansible, Puppet, XL Deploy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v3
+      - name: Terraform validate
+        working-directory: infra/terraform
+        run: terraform init -backend=false -input=false && terraform validate
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: ansible-lint
+        working-directory: infra/ansible
+        run: pip install ansible ansible-lint && ansible-lint recette.yml
+      - name: Puppet et XML
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q puppet libxml2-utils
+          puppet parser validate infra/puppet/manifests/*.pp
+          xmllint --noout infra/xldeploy/deployit-manifest.xml
+      - name: cfn-lint
+        run: pip install cfn-lint && cfn-lint infra/cloudformation/*.yaml
 
   backend:
     name: API (unitaires, architecture, intégration Testcontainers)
@@ -225,6 +285,16 @@ jobs:
       - name: Tests de bout en bout
         working-directory: web
         run: npm run e2e
+      - name: DAST OWASP ZAP (référence)
+        run: |
+          docker run --rm --network host -v "$PWD:/zap/wrk" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://localhost:4200 -I -r zap-rapport.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rapport-zap
+          path: zap-rapport.html
+          if-no-files-found: ignore
       - name: Journaux en cas d'échec
         if: failure()
         run: docker compose logs --tail=150

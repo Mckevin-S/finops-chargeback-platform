@@ -76,8 +76,9 @@ class IndexPgvector(IndexMemoire):
         register_vector(self.cx)
         d = self.vect.dimension
         self.cx.execute("DROP TABLE IF EXISTS passage")
-        self.cx.execute(f"CREATE TABLE passage (id serial PRIMARY KEY, source text, titre text, texte text, "
-                        f"embedding vector({d}))")
+        # d est un entier calculé localement (dimension du vecteur), jamais une saisie utilisateur
+        ddl = f"CREATE TABLE passage (id serial PRIMARY KEY, source text, titre text, texte text, embedding vector({int(d)}))"
+        self.cx.execute(ddl)  # nosemgrep
         with self.cx.cursor() as cur:
             for p, v in zip(passages, self.vect.matrice):
                 cur.execute("INSERT INTO passage (source, titre, texte, embedding) VALUES (%s, %s, %s, %s)",

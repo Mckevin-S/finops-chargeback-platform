@@ -1,0 +1,56 @@
+---
+- name: Installer les paquets de base
+  ansible.builtin.apt:
+    name: [ca-certificates, curl, ufw, auditd, unattended-upgrades]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Installer Docker Engine et le plugin Compose
+  ansible.builtin.apt:
+    name: [docker.io, docker-compose-v2]
+    state: present
+
+- name: Créer l'utilisateur applicatif sans connexion interactive
+  ansible.builtin.user:
+    name: "{{ utilisateur_app }}"
+    shell: /usr/sbin/nologin
+    groups: [docker]
+    append: true
+    system: true
+
+- name: Créer le répertoire de l'application
+  ansible.builtin.file:
+    path: "{{ repertoire_app }}"
+    state: directory
+    owner: "{{ utilisateur_app }}"
+    mode: "0750"
+
+- name: Copier le fichier Compose
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../docker-compose.yml"
+    dest: "{{ repertoire_app }}/docker-compose.yml"
+    owner: "{{ utilisateur_app }}"
+    mode: "0640"
+  notify: Redémarrer l'application
+
+- name: Déposer les secrets depuis Ansible Vault
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ repertoire_app }}/.env"
+    owner: "{{ utilisateur_app }}"
+    mode: "0600"
+  no_log: true
+  notify: Redémarrer l'application
+
+- name: Autoriser uniquement SSH et HTTP(S) dans le pare-feu
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop: ["22", "80", "443"]
+
+- name: Activer le pare-feu (refus par défaut)
+  community.general.ufw:
+    state: enabled
+    policy: deny
