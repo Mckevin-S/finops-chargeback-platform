@@ -110,3 +110,30 @@ def prevision(centre: str, mois: str, budget: Annotated[Decimal | None, Query(gt
         raise HTTPException(422, str(e)) from e
     d = {k: v for k, v in p.__dict__.items() if k != "jours_du_mois"}
     return PrevisionReponse(centre_cout=centre.upper(), mois=mois, **d)
+
+
+class EcartService(BaseModel):
+    fournisseur: str
+    service: str
+    mois_precedent: Decimal
+    mois_courant: Decimal
+    ecart: Decimal
+
+
+def _mois_precedent(mois: str) -> str:
+    a, m = int(mois[:4]), int(mois[5:])
+    return f"{a - (m == 1)}-{(m - 2) % 12 + 1:02d}"
+
+
+@app.get("/ecarts/{centre}/{mois}", response_model=list[EcartService])
+def ecarts(centre: str, mois: str):
+    """Écart par service entre le mois demandé et le précédent, du plus fort au plus faible (en valeur absolue)."""
+    _verifier_mois(mois)
+    courant = stockage.cout_par_service(etat["db"], mois, centre.upper())
+    precedent = stockage.cout_par_service(etat["db"], _mois_precedent(mois), centre.upper())
+    zero = Decimal("0.00")
+    lignes = [EcartService(fournisseur=f, service=sv, mois_precedent=precedent.get((f, sv), zero),
+                           mois_courant=courant.get((f, sv), zero),
+                           ecart=courant.get((f, sv), zero) - precedent.get((f, sv), zero))
+              for f, sv in sorted(set(courant) | set(precedent))]
+    return sorted(lignes, key=lambda e: abs(e.ecart), reverse=True)
