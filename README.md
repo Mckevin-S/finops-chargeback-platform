@@ -1,75 +1,62 @@
 # finops-chargeback-platform
 
-Plateforme FinOps de refacturation interne des coûts cloud et de l'usine logicielle aux métiers d'une DSI bancaire : référentiel des centres de coût, budgets, clés de répartition des ressources partagées, puis (lots suivants) import des factures AWS, Azure et GCP, prévisions, alertes et audit des pipelines.
+Plateforme FinOps de refacturation interne des coûts cloud et de l'usine logicielle aux métiers d'une DSI bancaire : import des factures AWS, Azure et GCP, normalisation FOCUS, répartition des ressources partagées au centime près, budgets et alertes, prévision de fin de mois, explication des écarts, coût et risque de chaque pipeline CI/CD.
 
-> **État : lot 1 livré** (référentiel et simulation de refacturation). Les lots 2 à 8 sont décrits dans la feuille de route ; ils ne sont pas encore développés.
+Toutes les factures et exécutions sont **simulées** : aucun identifiant cloud ni donnée réelle.
 
-## Contexte métier
+## Fonctionnalités
 
-- **Centres de coût** organisés en arbre (5 niveaux au plus, sans cycle, parent obligatoirement existant), chacun rattaché à une ligne métier.
-- **Budgets mensuels** par centre, avec un seuil d'alerte (50 à 100 %) : niveau `NORMAL`, `ALERTE` à partir du seuil, `DEPASSEMENT` au-delà de 100 %.
-- **Règles de refacturation** d'une ressource partagée (cluster Kubernetes, licence, réseau) : au moins deux centres, sans doublon, somme des quotes-parts exactement égale à 100 %.
-- **Répartition au centime près** : chaque part est arrondie au centime inférieur, puis les centimes restants vont aux plus forts restes. La somme refacturée est toujours égale au coût facturé ; c'est vérifié par un test de propriété sur 200 tirages aléatoires.
+| Domaine | Ce que fait la plateforme | Où |
+|---|---|---|
+| Référentiel | centres de coût en arbre (5 niveaux, sans cycle), budgets mensuels avec seuil d'alerte, clés de répartition à 100 %, simulation au centime près (plus fort reste) | `chargeback-api/`, `web/` |
+| Factures | import AWS CUR, Azure Cost Management, export BigQuery GCP ; normalisation FOCUS ; conversion en euros (cache SQLite des taux) ; import idempotent | `billing-ingest/` |
+| Budgets | consommation réelle lue dans les factures, niveaux NORMAL / ALERTE / DÉPASSEMENT, prévision de fin de mois (régression, rétro-test suivi dans MLflow) | `chargeback-api/`, `billing-ingest/` |
+| Pipelines | collecte des exécutions GitHub Actions (webhook signé HMAC) et Jenkins dans MongoDB, coût à la minute, score de risque à partir des SARIF | `collecteurs/` |
+| Données | FOCUS en PySpark, Data Vault des ressources, marts ; allocation des coûts partagés en Spark Scala ; tables Hive, contrôles Impala | `pipelines/` |
+| Transformation | refacturation par centre, KPI (part non attribuée, part mutualisée), clés en seed, tests de complétude, Elementary | `dbt/` |
+| Orchestration | DAG Airflow quotidien, Asset Bundle Databricks, publication BigQuery | `orchestration/`, `databricks/` |
+| Restitution | Prometheus + Grafana, kit Power BI | `supervision/`, `powerbi/` |
+| Agent | « explique ma facture » (écarts par service commentés) et réponses sourcées sur les règles FinOps (RAG, pgvector) | `agent/` |
+| DevSecOps | gitleaks, Semgrep, KICS, Snyk, OWASP ZAP, Jenkinsfile, cartographie des risques, étude Fortify | `.github/`, `infra/jenkins/`, `docs/securite/` |
+| Infrastructure | Terraform (AWS, Azure, GCP), CloudFormation (AWS Budgets, alertes SNS chiffrées), Ansible, Puppet, XL Deploy | `infra/` |
 
 ## Architecture
 
 ```
-chargeback-api/              Spring Boot 3.3, Java 21 – architecture hexagonale
-  domain/model               CentreDeCout, Budget, RegleRefacturation, QuotePart (Java pur)
-  domain/service             MoteurRepartition (plus fort reste), Hierarchie
-  application                ServiceReferentiel
-  adapter/in/web             API REST, validation Jakarta, erreurs RFC 7807
-  adapter/out/persistence    JPA (Jakarta EE), Flyway, PostgreSQL
-web/                         Angular 19, PrimeNG 19 (arbre, onglets, tableaux), PrimeFlex
+web (Angular 19, PrimeNG) ──nginx──► chargeback-api (Spring Boot 3.3, hexagonal) ──► PostgreSQL 16
+      │                                   └──► billing-ingest (FastAPI : factures, prévisions, écarts)
+      ├──► /billing → billing-ingest           collecteurs (FastAPI, MongoDB) ◄── webhooks GitHub, Jenkins
+      └──► /agent   → agent (FastAPI, pgvector) ──► billing-ingest
+pipelines/ (PySpark, Spark Scala, Hive, Impala) ──► dbt ──► BigQuery, Power BI   (Airflow ou Databricks Jobs)
 ```
 
-ArchUnit vérifie l'indépendance du domaine. PostgreSQL double les invariants (format des codes, mois valide, seuil, quotes-parts positives, unicité budget par centre et par mois).
+Décisions d'architecture : `docs/adr/`.
 
 ## Démarrage rapide
 
 ```bash
-cp .env.example .env        # puis changer le mot de passe
+cp .env.example .env
 docker compose up -d --build
+docker compose --profile supervision up -d   # Prometheus et Grafana
 ```
 
-- Interface : http://localhost:4200
-- API et OpenAPI : http://localhost:8080/swagger-ui.html
-
-## API
-
-| Méthode | Chemin | Rôle |
-|---|---|---|
-| POST / GET | `/api/centres` | créer, lister les centres |
-| PUT | `/api/budgets` | créer ou mettre à jour le budget d'un centre pour un mois |
-| GET | `/api/budgets?mois=2027-03` | budgets du mois |
-| GET | `/api/budgets/{centre}/{mois}/etat?consomme=8500` | taux de consommation et niveau d'alerte |
-| PUT / GET | `/api/regles` | enregistrer, lister les règles |
-| POST | `/api/regles/{ressource}/simulation` | répartir un coût (`{"cout": 12345.67}`) |
+Interface : http://localhost:4200 (Référentiel, Explique ma facture). Les factures de démonstration se trouvent dans `billing-ingest/tests/exemples/`.
 
 ## Tests
 
-| Niveau | Outils | Commande |
-|---|---|---|
-| Domaine | JUnit 5, AssertJ, tests paramétrés aux bornes, test de propriété (200 tirages) | `cd chargeback-api && mvn test` |
-| Application, web, architecture | adaptateur en mémoire, MockMvc, ArchUnit | `mvn test` |
-| Intégration | Testcontainers PostgreSQL 16, Flyway | `mvn verify` (Docker requis) |
-| Front-end | Jasmine, Karma | `cd web && npm run test:ci` |
-| Bout en bout | Playwright sur Docker Compose | `docker compose up -d` puis `cd web && npm run e2e` |
+| Composant | Commande |
+|---|---|
+| API Java | `cd chargeback-api && mvn verify` (domaine, propriété sur 200 tirages, MockMvc, ArchUnit, Testcontainers, adaptateur HTTP) |
+| Services Python | `pdm install --dev && pdm run pytest` dans `billing-ingest/`, `collecteurs/`, `agent/` |
+| Pipelines | `cd pipelines && pytest` ; `cd pipelines/scala && sbt test` |
+| dbt | `cd dbt && dbt build` |
+| Front-end et bout en bout | `cd web && npm run test:ci` ; `npm run e2e` sur l'application démarrée |
 
-## Feuille de route
+## Limites connues (honnêtes)
 
-| Lot | Contenu | État |
-|---|---|---|
-| 1 | Référentiel, budgets, règles, simulation de répartition | livré |
-| 2 | Service `billing-ingest` (FastAPI) : imports AWS CUR, Azure Cost Management, GCP BigQuery | à faire |
-| 3 | Normalisation FOCUS (PySpark), allocation Scala, Hive, Data Vault, marts, Impala | à faire |
-| 4 | dbt, Elementary, Airflow, Databricks | à faire |
-| 5 | Collecte des pipelines Jenkins/GitHub Actions (MongoDB), score de risque | à faire |
-| 6 | Prévisions MLflow, alertes Grafana, AWS Budgets (CloudFormation) | à faire |
-| 7 | Agent « explique ma facture » (Spring AI + pgvector), Power BI | à faire |
-| 8 | Terraform, Ansible, Puppet, XL Deploy, durcissement, version 1.0.0 | à faire |
-
-## Limites connues
-
-- Pas d'authentification au lot 1 ; la consommation est saisie manuellement jusqu'au lot 2.
-- Fortify et XL Deploy (lots suivants) sont sous licence : intégration préparée ou version d'évaluation, ce sera précisé ici.
+- **Cloudera CDP** : remplacé par une pile HDFS/Hive/Impala locale (`pipelines/docker-compose.data.yml`), non exécutée en CI.
+- **Fortify**, **XL Deploy** : sous licence ; étude et manifeste fournis, non exécutés.
+- **Databricks**, **BigQuery**, **AWS Budgets** : configurations validées mais non déployées (pas de compte cloud lié au dépôt).
+- **Power BI** : `.pbix` non versionné ; `powerbi/` permet de le construire.
+- **Agent** : réalisé en Python plutôt qu'avec Spring AI ; sans clé d'API, l'explication est calculée et les réponses sont des extraits cités.
+- Pas d'authentification des utilisateurs : prochaine étape.
