@@ -5,6 +5,15 @@ finops:
       type: duckdb
       path: "{{ env_var('DBT_DUCKDB_PATH', 'finops.duckdb') }}"
       threads: 2
+    postgres:
+      type: postgres
+      host: "{{ env_var('PGHOST', 'localhost') }}"
+      port: "{{ env_var('PGPORT', '5432') | int }}"
+      user: "{{ env_var('PGUSER', 'postgres') }}"
+      password: "{{ env_var('PGPASSWORD', '') }}"
+      dbname: "{{ env_var('PGDATABASE', 'postgres') }}"
+      schema: finops
+      threads: 4
     databricks:
       type: databricks
       host: "{{ env_var('DATABRICKS_HOST', '') }}"

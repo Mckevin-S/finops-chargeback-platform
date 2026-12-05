@@ -49,7 +49,7 @@ Interface : http://localhost:4200 (Référentiel, Explique ma facture). Les fact
 | API Java | `cd chargeback-api && mvn verify` (domaine, propriété sur 200 tirages, MockMvc, ArchUnit, Testcontainers, adaptateur HTTP) |
 | Services Python | `pip install . --group dev && pytest` dans `billing-ingest/`, `collecteurs/`, `agent/` |
 | Pipelines | `cd pipelines && pytest` ; `cd pipelines/scala && sbt test` |
-| dbt | `cd dbt && dbt build` |
+| dbt | `cd dbt && dbt build --target local --exclude package:elementary` (DuckDB) ; en CI : PostgreSQL + Elementary (`charger_postgres.py`) |
 | Front-end et bout en bout | `cd web && npm run test:ci` ; `npm run e2e` sur l'application démarrée |
 
 ## Limites connues (honnêtes)
@@ -57,6 +57,7 @@ Interface : http://localhost:4200 (Référentiel, Explique ma facture). Les fact
 - **Cloudera CDP** : remplacé par une pile HDFS/Hive/Impala locale (`pipelines/docker-compose.data.yml`), non exécutée en CI.
 - **Fortify**, **XL Deploy** : sous licence ; étude et manifeste fournis, non exécutés.
 - **Databricks**, **BigQuery**, **AWS Budgets** : configurations validées mais non déployées (pas de compte cloud lié au dépôt).
+- **Elementary** ne prend pas en charge DuckDB : il tourne en CI sur PostgreSQL, où les marts sont chargés par `dbt/charger_postgres.py`.
 - **Power BI** : `.pbix` non versionné ; `powerbi/` permet de le construire.
 - **Agent** : réalisé en Python plutôt qu'avec Spring AI ; sans clé d'API, l'explication est calculée et les réponses sont des extraits cités.
 - Pas d'authentification des utilisateurs : prochaine étape.
