@@ -9,8 +9,8 @@ def test_charge_chaque_mart_dans_sa_partition(tmp_path):
         (tmp_path / "marts" / d / "part-0.parquet").write_bytes(b"PAR1")
     client = MagicMock()
     tables = publier(client, "projet-demo", "finops", str(tmp_path), "2027-03-01")
-    assert tables == ["projet-demo.finops.cout_par_centre$20270301",
-                      "projet-demo.finops.cout_par_service$20270301"]
+    assert tables == ["projet-demo.finops.cout_par_centre_20270301",
+                      "projet-demo.finops.cout_par_service_20270301"]
     assert client.load_table_from_file.call_count == 2
 
 

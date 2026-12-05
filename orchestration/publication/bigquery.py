@@ -1,4 +1,4 @@
-"""Publication des marts Parquet dans BigQuery (jeu `finops`), remplacement de la partition du jour.
+"""Publication des marts Parquet dans BigQuery (jeu `finops`), une table par jour d'arrêté.
 
 Sans BQ_PROJECT, le script s'arrête proprement (mode local) : aucun identifiant cloud n'est requis pour la démo.
 """
@@ -19,11 +19,10 @@ def publier(client, projet: str, jeu: str, racine: str, date_arrete: str) -> lis
         fichiers = sorted(Path(racine, "marts", dossier).glob("*.parquet"))
         if not fichiers:
             continue
-        cible = f"{projet}.{jeu}.{table}${date_arrete.replace('-', '')}"
+        cible = f"{projet}.{jeu}.{table}_{date_arrete.replace('-', '')}"  # tables journalières (pas de colonne date)
         config = bigquery.LoadJobConfig(
             source_format=bigquery.SourceFormat.PARQUET,
             write_disposition=bigquery.WriteDisposition.WRITE_TRUNCATE,
-            time_partitioning=None,
         )
         for f in fichiers:
             with open(f, "rb") as flux:
