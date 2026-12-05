@@ -1,0 +1,12 @@
+.env
+*.log
+.idea/
+.vscode/
+*.iml
+target/
+node_modules/
+dist/
+coverage/
+.angular/
+test-results/
+playwright-report/
