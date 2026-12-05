@@ -60,8 +60,14 @@ class ReferentielController {
     }
 
     @GetMapping("/budgets/{codeCentre}/{mois}/etat")
-    EtatBudget etat(@PathVariable String codeCentre, @PathVariable String mois, @RequestParam BigDecimal consomme) {
+    EtatBudget etat(@PathVariable String codeCentre, @PathVariable String mois,
+                    @RequestParam(required = false) BigDecimal consomme) {
         return useCase.evaluerBudget(codeCentre, YearMonth.parse(mois), consomme);
+    }
+
+    @GetMapping("/budgets/etats")
+    List<EtatBudget> etats(@RequestParam String mois) {
+        return useCase.etatsDuMois(YearMonth.parse(mois));
     }
 
     @PutMapping("/regles")

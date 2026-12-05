@@ -4,6 +4,14 @@ export interface CentreDeCout { code: string; libelle: string; metier: string; c
 export interface Budget { codeCentre: string; mois: string; montant: number; seuilAlertePourcent: number; }
 export interface QuotePart { codeCentre: string; pourcentage: number; }
 export interface RegleRefacturation { codeRessource: string; description: string | null; quotesParts: QuotePart[]; }
+export type NiveauAlerte = 'NORMAL' | 'ALERTE' | 'DEPASSEMENT';
+export interface EtatBudget { budget: Budget; consomme: number; tauxConsommation: number; niveau: NiveauAlerte; }
+export interface ResultatImport { fournisseur: string; lignes_lues: number; lignes_nouvelles: number; total_eur: string; non_attribue_eur: string; }
+
+export function severiteNiveau(n: NiveauAlerte): 'success' | 'warn' | 'danger' {
+  return n === 'NORMAL' ? 'success' : n === 'ALERTE' ? 'warn' : 'danger';
+}
+
 export interface Allocation { codeCentre: string; pourcentage: number; montant: number; }
 
 /** Construit l'arbre PrimeNG à partir de la liste plate des centres (parents avant ou après les enfants). */

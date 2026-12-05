@@ -13,10 +13,12 @@ describe('ReferentielPageComponent', () => {
 
   beforeEach(async () => {
     service = jasmine.createSpyObj<ReferentielService>('ReferentielService',
-      ['centres', 'creerCentre', 'budgets', 'definirBudget', 'regles', 'enregistrerRegle', 'simuler']);
+      ['centres', 'creerCentre', 'budgets', 'definirBudget', 'regles', 'enregistrerRegle', 'simuler', 'etats', 'importerFacture']);
     service.centres.and.returnValue(of([{ code: 'GROUPE', libelle: 'Groupe', metier: 'Holding', codeParent: null }]));
     service.budgets.and.returnValue(of([]));
     service.regles.and.returnValue(of([]));
+    service.etats.and.returnValue(of([{ budget: { codeCentre: 'CREDIT', mois: '2027-03', montant: 10000, seuilAlertePourcent: 80 },
+      consomme: 10500, tauxConsommation: 105, niveau: 'DEPASSEMENT' }]));
     await TestBed.configureTestingModule({
       imports: [ReferentielPageComponent],
       providers: [provideNoopAnimations(), providePrimeNG(), MessageService, { provide: ReferentielService, useValue: service }],
@@ -38,6 +40,18 @@ describe('ReferentielPageComponent', () => {
     c.enregistrerRegle();
     expect(service.enregistrerRegle).not.toHaveBeenCalled();
     expect(spy).toHaveBeenCalledWith(jasmine.objectContaining({ severity: 'warn' }));
+  });
+
+  it('charge l’état des budgets avec leur niveau d’alerte', () => {
+    expect(fixture.componentInstance.etats()[0].niveau).toBe('DEPASSEMENT');
+  });
+
+  it('importe une facture et recharge les budgets', () => {
+    service.importerFacture.and.returnValue(of({ fournisseur: 'aws', lignes_lues: 3, lignes_nouvelles: 3, total_eur: '120.06', non_attribue_eur: '18.86' }));
+    const fichier = new File(['x'], 'cur.csv');
+    fixture.componentInstance.importer({ target: { files: [fichier] } } as unknown as Event);
+    expect(service.importerFacture).toHaveBeenCalledWith('aws', fichier);
+    expect(service.etats).toHaveBeenCalledTimes(2);
   });
 
   it('affiche le total refacturé de la simulation', () => {

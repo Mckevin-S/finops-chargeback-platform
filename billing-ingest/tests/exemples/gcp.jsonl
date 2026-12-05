@@ -1,0 +1,3 @@
+{"project":{"id":"prj-data"},"service":{"description":"BigQuery"},"resource":{"name":"bq/credit"},"location":{"region":"europe-west9"},"usage_start_time":"2027-03-10T00:00:00Z","cost":12.345,"currency":"EUR","labels":[{"key":"centre_cout","value":"credit"}]}
+
+{"project":{"id":"prj-data"},"service":{"description":"Cloud Storage"},"location":{"region":"europe-west9"},"usage_start_time":"2027-03-11T00:00:00Z","cost":1.2,"currency":"USD","labels":[]}
