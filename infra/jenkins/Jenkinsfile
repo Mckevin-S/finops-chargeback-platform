@@ -21,7 +21,7 @@ pipeline {
                     steps {
                         script {
                             ['billing-ingest', 'collecteurs', 'agent'].each { s ->
-                                dir(s) { sh 'pip install pdm && pdm install --dev && pdm run pytest -q' }
+                                dir(s) { sh 'python -m pip install -U pip && pip install . --group dev && pytest -q' }
                             }
                         }
                     }

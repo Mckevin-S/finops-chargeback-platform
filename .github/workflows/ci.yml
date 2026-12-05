@@ -127,9 +127,9 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - run: pip install pdm==2.22.3 && pdm install --dev
-      - run: pdm run ruff check src tests
-      - run: pdm run pytest -q
+      - run: python -m pip install -U pip && pip install . --group dev
+      - run: ruff check src tests
+      - run: pytest -q
 
   pipelines:
     name: Pipelines PySpark (ruff, pytest)
@@ -191,9 +191,11 @@ jobs:
           DBT_PROFILES_DIR: .
           LAKE_ROOT: ${{ github.workspace }}/lake
         run: |
-          dbt deps
-          dbt run --select elementary
-          dbt build
+          set -o pipefail
+          { dbt deps && dbt run --select elementary && dbt build; } 2>&1 | tee ../dbt.log
+      - name: Signaler les erreurs dbt
+        if: failure()
+        run: grep -iE "error|exception|failed" dbt.log | head -30 | sed 's/^/::error::/' || true
 
   orchestration:
     name: DAG Airflow et publication BigQuery
@@ -235,9 +237,9 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - run: pip install pdm==2.22.3 && pdm install --dev
-      - run: pdm run ruff check src tests
-      - run: pdm run pytest -q
+      - run: python -m pip install -U pip && pip install . --group dev
+      - run: ruff check src tests
+      - run: pytest -q
 
   frontend:
     name: Front-end (lint, tests unitaires, build)
