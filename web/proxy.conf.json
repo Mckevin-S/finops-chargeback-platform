@@ -9,5 +9,12 @@
     "pathRewrite": {
       "^/billing": ""
     }
+  },
+  "/agent": {
+    "target": "http://localhost:8004",
+    "secure": false,
+    "pathRewrite": {
+      "^/agent": ""
+    }
   }
 }
