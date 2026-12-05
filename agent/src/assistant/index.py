@@ -33,7 +33,7 @@ def decouper(dossier: Path) -> list[Passage]:
             if not lignes:
                 continue
             titre = lignes[0].lstrip("# ").strip()
-            texte = " ".join(l.strip() for l in lignes[1:] if l.strip())
+            texte = " ".join(ln.strip() for ln in lignes[1:] if ln.strip())
             if texte:
                 passages.append(Passage(f.name, titre, texte))
     return passages

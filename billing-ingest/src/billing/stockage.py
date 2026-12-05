@@ -42,10 +42,10 @@ def inserer(eng, lignes: list[tuple[LigneFocus, Decimal]]) -> int:
     """Insère en ignorant les lignes déjà importées ; renvoie le nombre de nouvelles lignes."""
     if not lignes:
         return 0
-    valeurs = [{"empreinte": l.empreinte(), "fournisseur": l.fournisseur, "compte": l.compte, "service": l.service,
-                "ressource": l.ressource, "region": l.region, "date_facturation": l.date_facturation,
-                "cout_origine": l.cout_origine, "devise": l.devise, "cout_eur": eur, "centre_cout": l.centre_cout}
-               for l, eur in lignes]
+    valeurs = [{"empreinte": ln.empreinte(), "fournisseur": ln.fournisseur, "compte": ln.compte, "service": ln.service,
+                "ressource": ln.ressource, "region": ln.region, "date_facturation": ln.date_facturation,
+                "cout_origine": ln.cout_origine, "devise": ln.devise, "cout_eur": eur, "centre_cout": ln.centre_cout}
+               for ln, eur in lignes]
     with Session(eng) as s:
         avant = s.scalar(select(func.count()).select_from(LigneCout))
         if eng.dialect.name == "sqlite":
