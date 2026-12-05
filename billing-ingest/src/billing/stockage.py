@@ -68,3 +68,16 @@ def consommation(eng, mois: str, centre: str | None = None) -> dict[str, Decimal
         q = q.where(LigneCout.centre_cout == centre)
     with Session(eng) as s:
         return {c: Decimal(str(t)).quantize(Decimal("0.01")) for c, t in s.execute(q)}
+
+
+def couts_journaliers(eng, mois: str, centre: str) -> list[float]:
+    """Coût de chaque jour écoulé du mois (0 pour un jour sans ligne), jusqu'au dernier jour facturé."""
+    annee, m = (int(x) for x in mois.split("-"))
+    debut = date(annee, m, 1)
+    fin = date(annee + (m == 12), m % 12 + 1, 1)
+    q = (select(LigneCout.date_facturation, func.sum(LigneCout.cout_eur))
+         .where(LigneCout.centre_cout == centre, LigneCout.date_facturation >= debut, LigneCout.date_facturation < fin)
+         .group_by(LigneCout.date_facturation))
+    with Session(eng) as s:
+        par_jour = {d.day: float(v) for d, v in s.execute(q)}
+    return [par_jour.get(j, 0.0) for j in range(1, max(par_jour, default=0) + 1)]

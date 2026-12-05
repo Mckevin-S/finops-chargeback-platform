@@ -9,6 +9,9 @@ dependencies = [
     "pydantic>=2.8",
     "sqlalchemy>=2.0",
     "python-multipart>=0.0.9",
+    "scikit-learn>=1.5",
+    "numpy>=1.26",
+    "mlflow-skinny>=2.18",
     "psycopg[binary]>=3.2",
 ]
 

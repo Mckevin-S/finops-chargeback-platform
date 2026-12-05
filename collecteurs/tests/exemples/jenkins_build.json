@@ -1,0 +1,2 @@
+{"number": 42, "result": "FAILURE", "timestamp": 1803200400000, "duration": 185000,
+ "actions": [{"parameters": [{"name": "BRANCH", "value": "develop"}]}, {}]}

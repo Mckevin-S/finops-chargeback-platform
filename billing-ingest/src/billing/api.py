@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from billing import stockage
 from billing.change import CacheChange, TauxIntrouvable
 from billing.focus import LECTEURS, FormatInvalide
+from billing.prevision import prevoir
 
 MOIS = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 TAILLE_MAX = 20 * 1024 * 1024
@@ -86,3 +87,26 @@ def consommation_centre(centre: str, mois: str):
     _verifier_mois(mois)
     v = stockage.consommation(etat["db"], mois, centre.upper()).get(centre.upper(), Decimal("0.00"))
     return Consommation(centre_cout=centre.upper(), mois=mois, consomme_eur=v)
+
+
+class PrevisionReponse(BaseModel):
+    centre_cout: str
+    mois: str
+    jours_observes: int
+    consomme: Decimal
+    projection_fin_de_mois: Decimal
+    budget: Decimal | None
+    depassement_prevu: bool
+    marge_eur: Decimal | None
+
+
+@app.get("/previsions/{centre}/{mois}", response_model=PrevisionReponse)
+def prevision(centre: str, mois: str, budget: Annotated[Decimal | None, Query(gt=0)] = None):
+    _verifier_mois(mois)
+    serie = stockage.couts_journaliers(etat["db"], mois, centre.upper())
+    try:
+        p = prevoir(serie, int(mois[:4]), int(mois[5:]), budget)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    d = {k: v for k, v in p.__dict__.items() if k != "jours_du_mois"}
+    return PrevisionReponse(centre_cout=centre.upper(), mois=mois, **d)
