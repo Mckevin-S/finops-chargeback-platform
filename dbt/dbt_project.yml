@@ -1,0 +1,19 @@
+name: finops
+version: "0.5.0"
+config-version: 2
+profile: finops
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+
+vars:
+  lake_root: "{{ env_var('LAKE_ROOT', '../pipelines/lake') }}"
+
+models:
+  finops:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table
