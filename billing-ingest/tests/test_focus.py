@@ -11,11 +11,11 @@ EX = Path(__file__).parent / "exemples"
 
 
 def test_aws_cur_normalise_et_etiquette_en_majuscules():
-    l = lire_aws_cur((EX / "aws_cur.csv").read_text())
-    assert len(l) == 3
-    assert l[0].fournisseur == "AWS" and l[0].centre_cout == "CREDIT" and l[0].devise == "USD"
-    assert l[1].centre_cout == "NON-ATTRIBUE"
-    assert l[0].date_facturation == date(2027, 3, 1)
+    ln = lire_aws_cur((EX / "aws_cur.csv").read_text())
+    assert len(ln) == 3
+    assert ln[0].fournisseur == "AWS" and ln[0].centre_cout == "CREDIT" and ln[0].devise == "USD"
+    assert ln[1].centre_cout == "NON-ATTRIBUE"
+    assert ln[0].date_facturation == date(2027, 3, 1)
 
 
 def test_azure_et_gcp():

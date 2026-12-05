@@ -60,12 +60,12 @@ async def importer(fournisseur: Annotated[str, Path(pattern="^(aws|azure|gcp)$")
         raise HTTPException(413, "fichier trop volumineux (20 Mo maximum)")
     try:
         lignes = LECTEURS[fournisseur](brut.decode("utf-8-sig"))
-        converties = [(l, etat["change"].en_euros(l.cout_origine, l.devise, l.date_facturation)) for l in lignes]
+        converties = [(ln, etat["change"].en_euros(ln.cout_origine, ln.devise, ln.date_facturation)) for ln in lignes]
     except (FormatInvalide, TauxIntrouvable, UnicodeDecodeError) as e:
         raise HTTPException(422, str(e)) from e
     nouvelles = stockage.inserer(etat["db"], converties)
     total = sum((eur for _, eur in converties), Decimal(0))
-    non_attribue = sum((eur for l, eur in converties if l.centre_cout == "NON-ATTRIBUE"), Decimal(0))
+    non_attribue = sum((eur for ln, eur in converties if ln.centre_cout == "NON-ATTRIBUE"), Decimal(0))
     return ResultatImport(fournisseur=fournisseur, lignes_lues=len(lignes), lignes_nouvelles=nouvelles,
                           total_eur=total, non_attribue_eur=non_attribue)
 
