@@ -9,6 +9,7 @@ import com.mckevin.finops.domain.model.RegleRefacturation;
 import com.mckevin.finops.domain.model.RessourceIntrouvableException;
 import com.mckevin.finops.domain.port.in.GererReferentielUseCase;
 import com.mckevin.finops.domain.port.out.ReferentielRepository;
+import com.mckevin.finops.domain.port.out.SourceConsommation;
 import com.mckevin.finops.domain.service.Hierarchie;
 import com.mckevin.finops.domain.service.MoteurRepartition;
 
@@ -23,10 +24,12 @@ public class ServiceReferentiel implements GererReferentielUseCase {
 
     private final ReferentielRepository repository;
     private final MoteurRepartition moteur;
+    private final SourceConsommation source;
 
-    public ServiceReferentiel(ReferentielRepository repository, MoteurRepartition moteur) {
+    public ServiceReferentiel(ReferentielRepository repository, MoteurRepartition moteur, SourceConsommation source) {
         this.repository = repository;
         this.moteur = moteur;
+        this.source = source;
     }
 
     @Override
@@ -55,6 +58,17 @@ public class ServiceReferentiel implements GererReferentielUseCase {
     public EtatBudget evaluerBudget(String codeCentre, YearMonth mois, BigDecimal consomme) {
         Budget b = repository.budget(codeCentre, mois)
                 .orElseThrow(() -> new RessourceIntrouvableException("Budget", codeCentre + " " + mois));
+        return etat(b, consomme);
+    }
+
+    @Override
+    public List<EtatBudget> etatsDuMois(YearMonth mois) {
+        return repository.budgets(mois).stream().map(b -> etat(b, null)).toList();
+    }
+
+    private EtatBudget etat(Budget b, BigDecimal fourni) {
+        BigDecimal consomme = fourni != null ? fourni
+                : source.consommation(b.codeCentre(), b.mois()).orElse(BigDecimal.ZERO);
         return new EtatBudget(b, consomme, b.tauxConsommation(consomme), b.niveau(consomme));
     }
 

@@ -1,0 +1,39 @@
+# Databricks Asset Bundle : mêmes traitements que le DAG Airflow, sur Databricks (Free Edition ou espace d'équipe).
+#   databricks bundle validate && databricks bundle deploy -t dev && databricks bundle run refacturation_quotidienne -t dev
+bundle:
+  name: finops-chargeback-platform
+
+variables:
+  lake_root:
+    description: Volume Unity Catalog du lakehouse
+    default: /Volumes/workspace/finops/lake
+
+resources:
+  jobs:
+    refacturation_quotidienne:
+      name: finops-refacturation-quotidienne
+      schedule:
+        quartz_cron_expression: "0 30 5 * * ?"
+        timezone_id: Europe/Paris
+      tasks:
+        - task_key: focus
+          environment_key: python
+          spark_python_task:
+            python_file: ../pipelines/src/finops/pipeline.py
+            parameters: ["--date-chargement", "{{job.start_time.iso_date}}"]
+        - task_key: dbt
+          depends_on: [{ task_key: focus }]
+          environment_key: dbt
+          dbt_task:
+            project_directory: ../dbt
+            commands: ["dbt deps", "dbt build --target databricks --vars '{lake_root: ${var.lake_root}}'"]
+      environments:
+        - environment_key: python
+          spec: { client: "1" }
+        - environment_key: dbt
+          spec: { client: "1", dependencies: ["dbt-databricks~=1.9.0"] }
+
+targets:
+  dev:
+    mode: development
+    default: true

@@ -13,7 +13,7 @@
 
     <groupId>com.mckevin</groupId>
     <artifactId>chargeback-api</artifactId>
-    <version>0.1.0</version>
+    <version>1.0.0</version>
     <name>chargeback-api</name>
     <description>Référentiel FinOps et refacturation interne des coûts – architecture hexagonale</description>
 

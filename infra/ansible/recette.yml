@@ -1,0 +1,10 @@
+---
+- name: Provisionner et déployer l'environnement de recette
+  hosts: recette
+  become: true
+  vars:
+    application: finops-chargeback-platform
+    repertoire_app: /opt/finops-chargeback-platform
+    utilisateur_app: finops
+  roles:
+    - recette

@@ -14,6 +14,52 @@ services:
     volumes:
       - donnees:/var/lib/postgresql/data
 
+  billing-ingest:
+    build: ./billing-ingest
+    environment:
+      BILLING_DB_URL: postgresql+psycopg://${DB_USER}:${DB_PASSWORD}@postgres:5432/finops
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  collecteurs:
+    build: ./collecteurs
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-change-moi}
+    depends_on: [mongo]
+    ports:
+      - "8002:8002"
+
+  mongo:
+    image: mongo:7
+
+  agent:
+    build: ./agent
+    environment:
+      BILLING_URL: http://billing-ingest:8001
+    ports:
+      - "8004:8004"
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ./supervision/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    profiles: [supervision]
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-change-moi}
+    volumes:
+      - ./supervision/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./supervision/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+    profiles: [supervision]
+
   chargeback-api:
     build: ./chargeback-api
     environment:
@@ -21,6 +67,7 @@ services:
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       CORS_ORIGINES: http://localhost:4200
+      BILLING_URL: http://billing-ingest:8001
     ports:
       - "8080:8080"
     depends_on:

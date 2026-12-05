@@ -1,0 +1,23 @@
+version: 2
+
+seeds:
+  - name: cle_repartition
+    description: Clés de répartition des ressources partagées (export du référentiel chargeback-api).
+
+models:
+  - name: stg_cout_par_centre
+    columns:
+      - name: centre_cout
+        tests: [not_null]
+  - name: fct_refacturation
+    description: Coût refacturé par centre et par mois, après répartition des ressources partagées.
+    columns:
+      - name: centre_cout
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['CREDIT', 'MARCHES', 'ASSURANCE', 'NON-ATTRIBUE']
+  - name: kpi_finops
+    columns:
+      - name: part_non_attribuee
+        tests: [not_null]

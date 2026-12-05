@@ -41,7 +41,8 @@ class ServiceReferentielTest {
     }
 
     private final RepoEnMemoire repo = new RepoEnMemoire();
-    private final ServiceReferentiel service = new ServiceReferentiel(repo, new MoteurRepartition());
+    private final ServiceReferentiel service = new ServiceReferentiel(repo, new MoteurRepartition(),
+            (centre, mois) -> centre.equals("CREDIT") ? Optional.of(new BigDecimal("10500.00")) : Optional.empty());
     private static final YearMonth MARS = YearMonth.of(2027, 3);
 
     @BeforeEach
@@ -65,6 +66,16 @@ class ServiceReferentielTest {
         assertThat(etat.tauxConsommation()).isEqualByComparingTo("85.00");
         assertThatThrownBy(() -> service.evaluerBudget("MARCHES", MARS, BigDecimal.ONE))
                 .isInstanceOf(RessourceIntrouvableException.class);
+    }
+
+    @Test
+    void consommationLueDansLesFacturesImportees() {
+        service.definirBudget(new Budget("CREDIT", MARS, new BigDecimal("10000"), 80));
+        service.definirBudget(new Budget("MARCHES", MARS, new BigDecimal("5000"), 80));
+        var etats = service.etatsDuMois(MARS);
+        assertThat(etats).extracting(e -> e.budget().codeCentre() + ":" + e.niveau())
+                .containsExactly("CREDIT:DEPASSEMENT", "MARCHES:NORMAL");
+        assertThat(service.evaluerBudget("CREDIT", MARS, null).consomme()).isEqualByComparingTo("10500");
     }
 
     @Test

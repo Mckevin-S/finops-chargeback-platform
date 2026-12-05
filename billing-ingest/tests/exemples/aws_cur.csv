@@ -1,0 +1,4 @@
+lineItem/UsageAccountId,lineItem/UsageStartDate,lineItem/ResourceId,lineItem/UnblendedCost,lineItem/CurrencyCode,product/ProductName,product/region,resourceTags/user:centre_cout
+111122223333,2027-03-01T00:00:00Z,i-0abc,100.00,USD,Amazon Elastic Compute Cloud,eu-west-3,credit
+111122223333,2027-03-02T00:00:00Z,arn:aws:s3:::lake,20.50,USD,Amazon Simple Storage Service,eu-west-3,
+111122223333,2027-04-01T00:00:00Z,i-0abc,10.00,USD,Amazon Elastic Compute Cloud,eu-west-3,CREDIT

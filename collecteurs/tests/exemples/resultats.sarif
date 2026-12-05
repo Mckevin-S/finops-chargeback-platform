@@ -1,0 +1,5 @@
+{"version": "2.1.0", "runs": [
+  {"tool": {"driver": {"name": "Semgrep"}}, "results": [{"level": "error"}, {"level": "warning"}, {"level": "note"}]},
+  {"tool": {"driver": {"name": "KICS"}}, "results": [{"level": "warning"}, {"level": "inconnu"}]},
+  {"tool": {"driver": {"name": "gitleaks"}}, "results": []}
+]}

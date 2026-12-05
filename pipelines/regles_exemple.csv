@@ -1,0 +1,4 @@
+ressource,centre_cout,pourcentage
+cluster-k8s-prod,CREDIT,50
+cluster-k8s-prod,MARCHES,30
+cluster-k8s-prod,ASSURANCE,20
