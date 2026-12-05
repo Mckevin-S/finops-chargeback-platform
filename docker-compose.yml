@@ -3,12 +3,12 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: finops
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_USER: ${DB_USER:?copier .env.example en .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?copier .env.example en .env}
     ports:
       - "127.0.0.1:5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d finops"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:?copier .env.example en .env} -d finops"]
       interval: 5s
       retries: 20
     volumes:
@@ -19,17 +19,17 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: billing
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_USER: ${DB_USER:?copier .env.example en .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?copier .env.example en .env}
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d billing"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:?copier .env.example en .env} -d billing"]
       interval: 5s
       retries: 20
 
   billing-ingest:
     build: ./billing-ingest
     environment:
-      BILLING_DB_URL: postgresql+psycopg://${DB_USER}:${DB_PASSWORD}@postgres-billing:5432/billing
+      BILLING_DB_URL: postgresql+psycopg://${DB_USER:?copier .env.example en .env}:${DB_PASSWORD:?copier .env.example en .env}@postgres-billing:5432/billing
     depends_on:
       postgres-billing:
         condition: service_healthy
@@ -76,8 +76,8 @@ services:
     build: ./chargeback-api
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/finops
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
+      DB_USER: ${DB_USER:?copier .env.example en .env}
+      DB_PASSWORD: ${DB_PASSWORD:?copier .env.example en .env}
       CORS_ORIGINES: http://localhost:4200
       BILLING_URL: http://billing-ingest:8001
     ports:
