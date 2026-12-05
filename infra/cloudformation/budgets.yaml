@@ -28,7 +28,21 @@ Resources:
           - Sid: Administration
             Effect: Allow
             Principal: { AWS: !Sub "arn:aws:iam::${AWS::AccountId}:root" }
-            Action: "kms:*"
+            Action:
+              - "kms:Create*"
+              - "kms:Describe*"
+              - "kms:Enable*"
+              - "kms:List*"
+              - "kms:Put*"
+              - "kms:Update*"
+              - "kms:Revoke*"
+              - "kms:Disable*"
+              - "kms:Get*"
+              - "kms:Delete*"
+              - "kms:TagResource"
+              - "kms:UntagResource"
+              - "kms:ScheduleKeyDeletion"
+              - "kms:CancelKeyDeletion"
             Resource: "*"
           - Sid: ServiceBudgets
             Effect: Allow

@@ -53,7 +53,7 @@ jobs:
                           niveau = "error" if q["severity"] in ("HIGH", "CRITICAL") else "warning"
                           print(f"::{niveau}::KICS {q['severity']} {q['query_name']} – {x.get('file_name')}:{x.get('line')} {x.get('search_key', '')[:120]}")
           PY
-      - uses: github/codeql-action/upload-sarif@v3
+      - uses: github/codeql-action/upload-sarif@v4
         if: always()
         with:
           sarif_file: semgrep.sarif
