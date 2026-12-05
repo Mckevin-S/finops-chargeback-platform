@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: chargeback-api
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/finops}
+    username: ${DB_USER:finops}
+    password: ${DB_PASSWORD:finops}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+app:
+  cors:
+    origines: ${CORS_ORIGINES:http://localhost:4200}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
