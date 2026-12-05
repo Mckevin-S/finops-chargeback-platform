@@ -14,6 +14,14 @@ services:
     volumes:
       - donnees:/var/lib/postgresql/data
 
+  billing-ingest:
+    build: ./billing-ingest
+    environment:
+      BILLING_DB_URL: postgresql+psycopg://${DB_USER}:${DB_PASSWORD}@postgres:5432/finops
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   chargeback-api:
     build: ./chargeback-api
     environment:
@@ -21,6 +29,7 @@ services:
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       CORS_ORIGINES: http://localhost:4200
+      BILLING_URL: http://billing-ingest:8001
     ports:
       - "8080:8080"
     depends_on:
