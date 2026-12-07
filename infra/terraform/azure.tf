@@ -20,6 +20,10 @@ resource "azurerm_storage_account" "sauvegarde" {
   public_network_access_enabled   = false
   shared_access_key_enabled       = false
 
+  identity {
+    type = "SystemAssigned"
+  }
+
   blob_properties {
     versioning_enabled = true
     delete_retention_policy {

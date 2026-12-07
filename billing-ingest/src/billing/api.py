@@ -40,8 +40,10 @@ etat: dict = {}
 async def cycle_de_vie(app: FastAPI):
     etat["db"] = stockage.moteur()
     etat["change"] = CacheChange(os.environ.get("CHANGE_DB", ":memory:"))
-    yield
-    etat.clear()
+    try:
+        yield
+    finally:
+        etat.clear()
 
 
 app = FastAPI(title="billing-ingest", version="0.2.0", lifespan=cycle_de_vie)

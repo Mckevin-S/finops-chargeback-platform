@@ -47,7 +47,7 @@ Interface : http://localhost:4200 (Référentiel, Explique ma facture). Les fact
 | Composant | Commande |
 |---|---|
 | API Java | `cd chargeback-api && mvn verify` (domaine, propriété sur 200 tirages, MockMvc, ArchUnit, Testcontainers, adaptateur HTTP) |
-| Services Python | `pip install . --group dev && pytest` dans `billing-ingest/`, `collecteurs/`, `agent/` |
+| Services Python | `pip install -r requirements-dev.txt && pytest` dans `billing-ingest/`, `collecteurs/`, `agent/` |
 | Pipelines | `cd pipelines && pytest` ; `cd pipelines/scala && sbt test` |
 | dbt | `cd dbt && dbt build --target local --exclude package:elementary` (DuckDB) ; en CI : PostgreSQL + Elementary (`charger_postgres.py`) |
 | Front-end et bout en bout | `cd web && npm run test:ci` ; `npm run e2e` sur l'application démarrée |

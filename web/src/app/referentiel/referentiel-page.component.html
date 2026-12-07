@@ -53,7 +53,7 @@
         <input id="facture" type="file" class="hidden" (change)="importer($event)" accept=".csv,.jsonl,.json" />
       </div>
       <p-table [value]="etats()">
-        <ng-template #header><tr><th>Centre</th><th>Budget</th><th>Consommé</th><th>Taux</th><th>Niveau</th></tr></ng-template>
+        <ng-template #header><tr><th scope="col">Centre</th><th scope="col">Budget</th><th scope="col">Consommé</th><th scope="col">Taux</th><th scope="col">Niveau</th></tr></ng-template>
         <ng-template #body let-e>
           <tr><td>{{ e.budget.codeCentre }}</td><td>{{ e.budget.montant | currency: 'EUR' }}</td><td>{{ e.consomme | currency: 'EUR' }}</td>
             <td>{{ e.tauxConsommation }} %</td><td><p-tag [value]="e.niveau" [severity]="severiteNiveau(e.niveau)" /></td></tr>
@@ -94,7 +94,7 @@
           <p-button label="Répartir" icon="pi pi-calculator" (onClick)="simuler()" />
           @if (allocations().length) {
             <p-table [value]="allocations()">
-              <ng-template #header><tr><th>Centre</th><th>Quote-part</th><th>Montant refacturé</th></tr></ng-template>
+              <ng-template #header><tr><th scope="col">Centre</th><th scope="col">Quote-part</th><th scope="col">Montant refacturé</th></tr></ng-template>
               <ng-template #body let-a>
                 <tr><td>{{ a.codeCentre }}</td><td>{{ a.pourcentage }} %</td><td>{{ a.montant | currency: 'EUR' }}</td></tr>
               </ng-template>

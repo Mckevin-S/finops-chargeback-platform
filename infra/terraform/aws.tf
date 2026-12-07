@@ -48,7 +48,7 @@ resource "aws_s3_bucket_public_access_block" "lake" {
   restrict_public_buckets = true
 }
 
-resource "aws_s3_bucket" "journaux" {
+resource "aws_s3_bucket" "journaux" { # NOSONAR(terraform:S6258) compartiment cible des journaux d'accès : il ne se journalise pas lui-même
   #checkov:skip=CKV2_AWS_62:journaux d'accès, aucun traitement événementiel
   #checkov:skip=CKV_AWS_144:journaux conservés dans la région, pas de réplication
   #checkov:skip=CKV_AWS_18:ce compartiment reçoit lui-même les journaux d'accès
@@ -142,4 +142,45 @@ resource "aws_ecr_repository" "images" {
     encryption_type = "KMS"
     kms_key         = aws_kms_key.lake.arn
   }
+}
+
+# Accès HTTPS uniquement ; le compartiment des journaux autorise en plus le service de journalisation S3.
+resource "aws_s3_bucket_policy" "lake" {
+  bucket = aws_s3_bucket.lake.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "HttpsUniquement"
+      Effect    = "Deny"
+      Principal = "*"
+      Action    = "s3:*"
+      Resource  = [aws_s3_bucket.lake.arn, "${aws_s3_bucket.lake.arn}/*"]
+      Condition = { Bool = { "aws:SecureTransport" = "false" } }
+    }]
+  })
+}
+
+resource "aws_s3_bucket_policy" "journaux" {
+  bucket = aws_s3_bucket.journaux.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "HttpsUniquement"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:*"
+        Resource  = [aws_s3_bucket.journaux.arn, "${aws_s3_bucket.journaux.arn}/*"]
+        Condition = { Bool = { "aws:SecureTransport" = "false" } }
+      },
+      {
+        Sid       = "JournalisationS3"
+        Effect    = "Allow"
+        Principal = { Service = "logging.s3.amazonaws.com" }
+        Action    = "s3:PutObject"
+        Resource  = "${aws_s3_bucket.journaux.arn}/*"
+        Condition = { StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.courant.account_id } }
+      }
+    ]
+  })
 }

@@ -1,0 +1,5 @@
+# Dépendances directes. Verrou avec empreintes : requirements-lint.txt
+# Regénérer : uv pip compile requirements-lint.in -o requirements-lint.txt --generate-hashes --no-header --python-version 3.12 --python-platform x86_64-manylinux_2_28
+ansible
+ansible-lint
+cfn-lint
