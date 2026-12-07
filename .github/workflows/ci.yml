@@ -20,10 +20,10 @@ jobs:
     name: Secrets (gitleaks)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -31,7 +31,7 @@ jobs:
     name: SAST Semgrep et IaC KICS (Checkmarx)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Semgrep
         run: |
           docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:latest \
@@ -53,7 +53,7 @@ jobs:
                           niveau = "error" if q["severity"] in ("HIGH", "CRITICAL") else "warning"
                           print(f"::{niveau}::KICS {q['severity']} {q['query_name']} – {x.get('file_name')}:{x.get('line')} {x.get('search_key', '')[:120]}")
           PY
-      - uses: github/codeql-action/upload-sarif@v4
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         if: always()
         with:
           sarif_file: semgrep.sarif
@@ -65,7 +65,7 @@ jobs:
     env:
       SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Snyk
         if: env.SNYK_TOKEN != ''
         run: npx --yes snyk@1.1294.3 test --all-projects --severity-threshold=high
@@ -77,12 +77,12 @@ jobs:
     name: IaC (Terraform, Ansible, Puppet, XL Deploy)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: hashicorp/setup-terraform@v3
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
       - name: Terraform validate
         working-directory: infra/terraform
         run: terraform init -backend=false -input=false && terraform validate
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: '3.12'
       - name: ansible-lint
@@ -103,8 +103,8 @@ jobs:
       run:
         working-directory: chargeback-api
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: temurin
           java-version: '21'
@@ -119,7 +119,7 @@ jobs:
           grep -E "^\[ERROR\]|FAILED|AssertionError|expected" backend.log \
             | grep -vE "^\[ERROR\] *$|Re-run Maven|-> \[Help|To see the full stack|\[Help 1\]" \
             | head -40 | sed 's/^/::error::/' || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: couverture-api
@@ -133,8 +133,8 @@ jobs:
       run:
         working-directory: billing-ingest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: '3.12'
       - run: python -m pip install -U pip && pip install . --group dev
@@ -148,12 +148,12 @@ jobs:
       run:
         working-directory: pipelines
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: temurin
           java-version: '17'
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: '3.12'
           cache: pip
@@ -169,13 +169,13 @@ jobs:
       run:
         working-directory: pipelines/scala
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: temurin
           java-version: '17'
           cache: sbt
-      - uses: sbt/setup-sbt@v1
+      - uses: sbt/setup-sbt@20cf087132cf939c160f0e53f87ba33634003e3e # v1.5.16
       - name: sbt test
         run: |
           set -o pipefail
@@ -192,24 +192,24 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_PASSWORD: ci-seulement
+          POSTGRES_PASSWORD: ${{ github.run_id }}
         ports: ["5432:5432"]
         options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
     env:
       PGHOST: localhost
       PGPORT: "5432"
       PGUSER: postgres
-      PGPASSWORD: ci-seulement
+      PGPASSWORD: ${{ github.run_id }}
       PGDATABASE: postgres
       DBT_PROFILES_DIR: .
       LAKE_ROOT: ${{ github.workspace }}/lake
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: temurin
           java-version: '17'
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: '3.12'
       - run: pip install -r pipelines/requirements.txt -r dbt/requirements.txt
@@ -234,8 +234,8 @@ jobs:
       run:
         working-directory: orchestration
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: '3.12'
       - run: |
@@ -251,7 +251,7 @@ jobs:
       pgvector:
         image: pgvector/pgvector:pg16
         env:
-          POSTGRES_PASSWORD: ci-seulement
+          POSTGRES_PASSWORD: ${{ github.run_id }}
         ports: ["5432:5432"]
         options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
     strategy:
@@ -261,10 +261,10 @@ jobs:
       run:
         working-directory: ${{ matrix.service }}
     env:
-      ASSISTANT_DB_URL: postgresql://postgres:ci-seulement@localhost:5432/postgres
+      ASSISTANT_DB_URL: postgresql://postgres:${{ github.run_id }}@localhost:5432/postgres
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: '3.12'
       - run: python -m pip install -U pip && pip install . --group dev
@@ -278,8 +278,8 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: '20'
           cache: npm
@@ -294,7 +294,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [backend, frontend, billing]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Démarrer l'application
         run: |
           cp .env.example .env
@@ -306,7 +306,7 @@ jobs:
           docker compose ps -a
           docker compose logs --no-color --tail=200 | grep -E "ERROR|Error|Exception|Caused by|APPLICATION FAILED|Traceback" | head -40 | sed 's/^/::error::/'
           exit 1
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: '20'
           cache: npm
@@ -321,7 +321,7 @@ jobs:
         run: |
           docker run --rm --network host -v "$PWD:/zap/wrk" ghcr.io/zaproxy/zaproxy:stable \
             zap-baseline.py -t http://localhost:4200 -I -r zap-rapport.html
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: rapport-zap
@@ -330,7 +330,7 @@ jobs:
       - name: Journaux en cas d'échec
         if: failure()
         run: docker compose logs --tail=150
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
         with:
           name: rapport-playwright
