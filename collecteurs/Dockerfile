@@ -1,8 +1,9 @@
 FROM python:3.12-slim
 WORKDIR /app
-COPY pyproject.toml ./
+COPY requirements.txt ./
+RUN pip install --no-cache-dir --no-deps --only-binary :all: --require-hashes -r requirements.txt
 COPY src ./src
-RUN pip install --no-cache-dir .
+ENV PYTHONPATH=/app/src
 RUN useradd -r app
 USER app
 EXPOSE 8002

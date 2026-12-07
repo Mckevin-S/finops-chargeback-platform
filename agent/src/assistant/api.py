@@ -32,8 +32,10 @@ async def cycle_de_vie(app: FastAPI):
     passages = decouper(corpus)
     url = os.environ.get("ASSISTANT_DB_URL")
     etat["index"] = IndexPgvector(passages, url) if url else IndexMemoire(passages)
-    yield
-    etat.clear()
+    try:
+        yield
+    finally:
+        etat.clear()
 
 
 app = FastAPI(title="agent-facture", version="0.7.0", lifespan=cycle_de_vie)
